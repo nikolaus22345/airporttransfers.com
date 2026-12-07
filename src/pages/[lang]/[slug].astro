@@ -1,0 +1,36 @@
+---
+import Hub from '../../views/Hub.astro';
+import RouteView from '../../views/RouteView.astro';
+import Book from '../../views/Book.astro';
+import Group from '../../views/Group.astro';
+import Simple from '../../views/Simple.astro';
+import { airports, routes } from '../../data/airports';
+import { ui, langs, type Lang } from '../../i18n';
+import { pageKeys } from '../../lib/paths';
+
+export function getStaticPaths() {
+  const out: { params: { lang: string; slug: string }; props: { kind: string; id?: string } }[] = [];
+  for (const lang of langs) {
+    for (const a of airports) out.push({ params: { lang, slug: a.hubSlug[lang] }, props: { kind: 'hub', id: a.id } });
+    for (const r of routes) out.push({ params: { lang, slug: r.slug[lang] }, props: { kind: 'route', id: r.id } });
+    for (const k of pageKeys) out.push({ params: { lang, slug: ui[lang].slugs[k] }, props: { kind: k } });
+  }
+  // Two pages must never share a URL.
+  const seen = new Set<string>();
+  for (const p of out) {
+    const key = `${p.params.lang}/${p.params.slug}`;
+    if (seen.has(key)) throw new Error(`Duplicate URL: /${key}/`);
+    seen.add(key);
+  }
+  return out;
+}
+const lang = Astro.params.lang as Lang;
+const { kind, id } = Astro.props;
+const airport = kind === 'hub' ? airports.find((a) => a.id === id) : undefined;
+const route = kind === 'route' ? routes.find((r) => r.id === id) : undefined;
+---
+{airport && <Hub lang={lang} airport={airport} />}
+{route && <RouteView lang={lang} route={route} />}
+{kind === 'book' && <Book lang={lang} />}
+{kind === 'group' && <Group lang={lang} />}
+{(kind === 'faq' || kind === 'contact' || kind === 'terms' || kind === 'privacy') && <Simple lang={lang} kind={kind} />}

@@ -1,0 +1,190 @@
+---
+import Base from '../layouts/Base.astro';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { homePath, pagePath, alts } from '../lib/paths';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = ui[lang], b = t.book;
+const cfg = {
+  wa: site.whatsapp, email: site.email, lead: site.minLeadHours, deposit: site.depositPercent,
+  ret: site.returnDiscountPercent, night: site.nightSurchargePercent, cur: t.cur,
+  routes: `/${lang}/routes.json`, s: b.js,
+};
+---
+<Base lang={lang} title={b.title} description={b.desc} alts={alts((l) => pagePath(l, 'book'))} noindex>
+  <div class="page-head">
+    <div class="wrap">
+      <h1>{b.h1}</h1>
+      <p>{b.sub}</p>
+    </div>
+  </div>
+  <section class="band band--tight">
+    <div class="wrap">
+      <p id="bk-missing" class="note" hidden>{b.missing[0]}<a href={`${homePath(lang)}#book`}>{b.missing[1]}</a>{b.missing[2]}</p>
+      <div class="split" id="bk" data-cfg={JSON.stringify(cfg)} hidden>
+        <form id="bk-form" novalidate>
+          <h2 class="form-step">{b.step1}</h2>
+          <div class="form">
+            <div><label class="lab" for="date">{b.date}</label><input id="date" name="date" type="date" required /></div>
+            <div><label class="lab" for="time">{b.time}</label><input id="time" name="time" type="time" required /></div>
+            <div><label class="lab" for="pax">{b.pax}</label>
+              <select id="pax" name="pax">{[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option value={n}>{n}</option>)}</select></div>
+            <div><label class="lab" for="vehicle">{b.vehicle}</label>
+              <select id="vehicle" name="vehicle"><option value="car">{b.carOpt}</option><option value="van">{b.vanOpt}</option></select></div>
+            <div><label class="lab" for="flight">{b.flight}</label><input id="flight" name="flight" placeholder={b.flightPh} /></div>
+            <div><label class="lab" for="seats">{b.seats}</label>
+              <select id="seats" name="seats"><option>0</option><option>1</option><option>2</option><option>3</option></select></div>
+            <div class="full"><label class="lab" for="address">{b.address}</label><input id="address" name="address" required placeholder={b.addressPh} /></div>
+            <div class="full choice">
+              <label><input type="checkbox" id="ret" name="ret" /> <span><strong>{b.addReturn}</strong><br /><span class="stone">{b.returnOff}</span></span></label>
+            </div>
+            <div class="ret" hidden><label class="lab" for="rdate">{b.rdate}</label><input id="rdate" name="rdate" type="date" /></div>
+            <div class="ret" hidden><label class="lab" for="rtime">{b.rtime}</label><input id="rtime" name="rtime" type="time" /></div>
+          </div>
+
+          <h2 class="form-step">{b.step2}</h2>
+          <div class="form">
+            <div><label class="lab" for="name">{b.name}</label><input id="name" name="name" required autocomplete="name" /></div>
+            <div><label class="lab" for="email">{b.email}</label><input id="email" name="email" type="email" required autocomplete="email" /></div>
+            <div class="full"><label class="lab" for="phone">{b.phone}</label><input id="phone" name="phone" type="tel" required autocomplete="tel" placeholder={b.phonePh} /></div>
+            <div class="full"><label class="lab" for="notes">{b.notes}</label><textarea id="notes" name="notes" rows="3"></textarea></div>
+          </div>
+
+          <h2 class="form-step">{b.step3}</h2>
+          <div class="choice">
+            <label><input type="radio" name="pay" value="full" checked /> <span><strong>{b.payFull}</strong><br /><span class="stone">{b.payFullSub}</span></span></label>
+            <label><input type="radio" name="pay" value="deposit" /> <span><strong>{b.payDeposit}</strong><br /><span class="stone">{b.payDepositSub}</span></span></label>
+            <label><input type="radio" name="pay" value="cash" /> <span><strong>{b.payCash}</strong><br /><span class="stone">{b.payCashSub}</span></span></label>
+          </div>
+          <div id="tipbox" style="margin-top:22px">
+            <span class="lab">{b.tipLabel}</span>
+            <div class="choice choice--row">
+              {[0, 5, 10, 15].map((n) => <label><input type="radio" name="tip" value={n} checked={n === 0} /> <span>{n === 0 ? b.noTip : `${n}${t.cur === 'post' ? ' %' : '%'}`}</span></label>)}
+            </div>
+          </div>
+
+          <p id="bk-error" class="error" role="alert" style="margin-top:20px" hidden></p>
+          <p style="margin-top:28px;display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" type="submit" data-via="wa">{b.sendWa}</button>
+            <button class="btn btn--line" type="submit" data-via="email">{b.sendEmail}</button>
+          </p>
+          <p class="stone" style="font-size:.93rem;max-width:36rem">{b.confirmNote}</p>
+        </form>
+
+        <aside class="summary">
+          <h2>{b.summary}</h2>
+          <div class="trip"><b id="s-from"></b><b id="s-to"></b><span class="num" id="s-meta"></span></div>
+          <dl>
+            <dt id="s-veh"></dt><dd class="num" id="s-base"></dd>
+            <dt class="s-night" hidden>{b.night}</dt><dd class="num s-night" id="s-night" hidden></dd>
+            <dt class="s-ret" hidden>{b.retLine}</dt><dd class="num s-ret" id="s-ret" hidden></dd>
+            <dt class="s-tip" hidden>{b.tip}</dt><dd class="num s-tip" id="s-tip" hidden></dd>
+            <dt>{b.freeItems}</dt><dd>{b.free}</dd>
+          </dl>
+          <dl class="total"><dt>{b.total}</dt><dd class="num" id="s-total"></dd></dl>
+          <p class="pay" id="s-pay"></p>
+        </aside>
+      </div>
+      <div id="bk-done" hidden>
+        <h2>{b.doneH2}</h2>
+        <p class="stone" style="max-width:36rem;margin-top:14px">{b.doneP}</p>
+        <p><a class="btn" id="bk-again" href="#" target="_blank" rel="noopener">{b.doneBtn}</a></p>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    (async function () {
+      var q = new URLSearchParams(window.__search != null ? window.__search : location.search), box = document.getElementById('bk');
+      var cfg = JSON.parse(box.dataset.cfg), s = cfg.s, m = s.m, f = document.getElementById('bk-form');
+      var all = await (window.__json ? window.__json(cfg.routes) : fetch(cfg.routes).then(function (r) { return r.json(); })).catch(function () { return {}; });
+      var r = all[q.get('r')];
+      if (!r) { document.getElementById('bk-missing').hidden = false; return; }
+      box.hidden = false;
+      var $ = function (id) { return document.getElementById(id); }, el = f.elements;
+      function eur(n) {
+        var v = (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, '');
+        return cfg.cur === 'post' ? v.replace('.', ',') + ' €' : '€' + v;
+      }
+      function fill(tpl, map) { return tpl.replace(/\{(\w)\}/g, function (_, k) { return map[k]; }); }
+      $('s-from').textContent = r.from; $('s-to').textContent = r.toLabel; $('s-meta').textContent = r.meta;
+      var minDate = new Date(Date.now() + cfg.lead * 3600e3).toISOString().slice(0, 10);
+      el.date.min = minDate; el.rdate.min = minDate;
+      el.date.value = q.get('date') || ''; el.time.value = q.get('time') || '';
+      el.pax.value = Math.min(8, Math.max(1, +q.get('pax') || 2));
+      el.vehicle.value = +el.pax.value > 3 ? 'van' : 'car';
+      function toggleRet() { document.querySelectorAll('.ret').forEach(function (n) { n.hidden = !el.ret.checked; }); }
+      if (q.get('ret') === '1') { el.ret.checked = true; toggleRet(); }
+      function isNight(t) { if (!t) return false; var h = +t.slice(0, 2); return h >= 22 || h < 6; }
+      function calc() {
+        var pax = +el.pax.value;
+        el.vehicle.options[0].disabled = pax > 3;
+        if (pax > 3) el.vehicle.value = 'van';
+        var base = el.vehicle.value === 'van' ? r.van : r.car;
+        var night = isNight(el.time.value) ? base * cfg.night / 100 : 0;
+        var ret = 0;
+        if (el.ret.checked) { ret = base * (1 - cfg.ret / 100); if (isNight(el.rtime.value)) ret *= 1 + cfg.night / 100; }
+        var pay = el.pay.value, tipPct = pay === 'cash' ? 0 : +el.tip.value;
+        var sub = base + night + ret, tip = sub * tipPct / 100, total = sub + tip;
+        $('s-veh').textContent = el.vehicle.value === 'van' ? s.vehVan : s.vehCar;
+        $('s-base').textContent = eur(base);
+        show('s-night', night, eur(night)); show('s-ret', ret, eur(ret)); show('s-tip', tip, eur(tip));
+        $('s-total').textContent = eur(total);
+        $('tipbox').hidden = pay === 'cash';
+        var now = pay === 'full' ? total : pay === 'deposit' ? sub * cfg.deposit / 100 + tip : 0;
+        $('s-pay').textContent = fill(pay === 'cash' ? s.payCash : pay === 'deposit' ? s.payDeposit : s.payFull,
+          { t: eur(total), n: eur(now), r: eur(total - now) });
+        return { tip: tip, total: total, pay: pay };
+      }
+      function show(cls, v, text) {
+        document.querySelectorAll('.' + cls).forEach(function (n) { n.hidden = !v; });
+        $(cls).textContent = text;
+      }
+      el.ret.addEventListener('change', function () { toggleRet(); calc(); });
+      f.addEventListener('input', calc); f.addEventListener('change', calc);
+      calc();
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var via = (e.submitter && e.submitter.dataset.via) || 'wa', err = $('bk-error');
+        err.hidden = true;
+        var need = ['date', 'time', 'address', 'name', 'email', 'phone'];
+        if (el.ret.checked) need.push('rdate', 'rtime');
+        var missing = need.filter(function (n) { return !el[n].value.trim(); });
+        if (missing.length || !/^\S+@\S+\.\S+$/.test(el.email.value)) {
+          err.textContent = s.errMissing; err.hidden = false;
+          (el[missing[0]] || el.email).focus(); return;
+        }
+        var when = new Date(el.date.value + 'T' + el.time.value);
+        if (when.getTime() - Date.now() < cfg.lead * 3600e3) {
+          err.textContent = '';
+          err.append(s.errLead[0].replace('{h}', cfg.lead));
+          var a = document.createElement('a'); a.href = 'https://wa.me/' + cfg.wa; a.textContent = s.errLead[1];
+          err.append(a, s.errLead[2]);
+          err.hidden = false; return;
+        }
+        var c = calc();
+        var lines = [
+          m.head,
+          m.route + ': ' + r.from + ' → ' + r.to,
+          m.pickup + ': ' + el.date.value + ' ' + m.at + ' ' + el.time.value + (el.flight.value ? ' (' + m.flight + ' ' + el.flight.value + ')' : ''),
+          m.address + ': ' + el.address.value,
+          m.pax + ': ' + el.pax.value + ', ' + (el.vehicle.value === 'van' ? m.van : m.car) + ', ' + m.seats + ': ' + el.seats.value,
+          el.ret.checked ? m.ret + ': ' + el.rdate.value + ' ' + m.at + ' ' + el.rtime.value : '',
+          m.name + ': ' + el.name.value, m.email + ': ' + el.email.value, m.phone + ': ' + el.phone.value,
+          el.notes.value ? m.notes + ': ' + el.notes.value : '',
+          m.payment + ': ' + (c.pay === 'full' ? m.full : c.pay === 'deposit' ? m.deposit : m.cash),
+          c.tip ? m.tip + ': ' + eur(c.tip) : '',
+          m.total + ': ' + eur(c.total),
+        ].filter(Boolean).join('\n');
+        var url = via === 'email'
+          ? 'mailto:' + cfg.email + '?subject=' + encodeURIComponent(m.subject + ': ' + r.from + ' → ' + r.to) + '&body=' + encodeURIComponent(lines)
+          : 'https://wa.me/' + cfg.wa + '?text=' + encodeURIComponent(lines);
+        $('bk-again').href = url;
+        box.hidden = true; $('bk-done').hidden = false;
+        window.open(url, '_blank', 'noopener');
+        window.scrollTo(0, 0);
+      });
+    })();
+  </script>
+</Base>

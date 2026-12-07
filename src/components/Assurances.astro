@@ -1,0 +1,12 @@
+---
+import { ui, type Lang } from '../i18n';
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+---
+<div class="promise">
+  <div class="wrap">
+    <ul>
+      {ui[lang].promises.map((p) => <li><b>{p.t}</b><span>{p.d}</span></li>)}
+    </ul>
+  </div>
+</div>

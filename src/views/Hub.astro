@@ -1,0 +1,116 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroArt from '../components/HeroArt.astro';
+import BookingWidget from '../components/BookingWidget.astro';
+import Assurances from '../components/Assurances.astro';
+import Faq from '../components/Faq.astro';
+import { airports, countryNames, type Airport } from '../data/airports';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { homePath, hubPath, routePath, pagePath, alts } from '../lib/paths';
+import { hubFaq, jsonFaq, jsonCrumbs } from '../lib/seo';
+
+interface Props { lang: Lang; airport: Airport; }
+const { lang, airport: a } = Astro.props;
+const t = ui[lang], h = t.hub;
+const city = a.city[lang];
+const path = hubPath(lang, a);
+const min = Math.min(...a.routes.map((r) => r.car));
+const faq = hubFaq(lang, a);
+// Nearby first: same country, then the rest
+const others = airports.filter((x) => x.id !== a.id)
+  .sort((x, y) => Number(y.country === a.country) - Number(x.country === a.country)).slice(0, 8);
+const service = {
+  '@context': 'https://schema.org', '@type': 'Service', name: h.service(city), serviceType: t.route.serviceType,
+  provider: { '@type': 'Organization', name: site.name, url: site.url },
+  areaServed: countryNames[a.country][lang],
+  offers: { '@type': 'AggregateOffer', priceCurrency: 'EUR', lowPrice: min, highPrice: Math.max(...a.routes.map((r) => r.van)), offerCount: a.routes.length * 2 },
+};
+---
+<Base
+  lang={lang}
+  title={h.title(city, a.iata, min)}
+  description={h.desc(city, a.routes.length, min)}
+  alts={alts((l) => hubPath(l, a))}
+  jsonld={[service, jsonFaq(faq), jsonCrumbs([[h.home, homePath(lang)], [h.h1(city), path]])]}
+>
+  <section class="hero">
+    <HeroArt />
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <p class="crumbs"><a href={homePath(lang)}>{h.home}</a> / {a.name[lang]}</p>
+        <h1>{h.h1(city)}</h1>
+        <p class="lead">{h.lead(city, a.iata, a.routes.length)}</p>
+        <ul class="hero__price">
+          <li><b class="num">{t.home.from(t.money(min))}</b><span>{h.carLabel}</span></li>
+          <li><b class="num">{a.routes.length}</b><span>{h.destLabel}</span></li>
+        </ul>
+      </div>
+      <BookingWidget lang={lang} airport={a.id} />
+    </div>
+  </section>
+  <Assurances lang={lang} />
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head">
+        <h2>{h.pricesH2(city)}</h2>
+        <p>{h.pricesP[0]}<a href={pagePath(lang, 'group')}>{h.pricesP[1]}</a>{h.pricesP[2]}</p>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>{h.th.dest}</th><th>{h.th.dist}</th><th>{h.th.time}</th><th class="r">{h.th.car}</th><th class="r">{h.th.van}</th></tr></thead>
+          <tbody>
+            {a.routes.map((r) => (
+              <tr>
+                <td><a href={routePath(lang, r)}>{t.routeName(city, r.dest[lang])}</a>{r.crossBorder && <span class="stone">, {countryNames[r.country][lang]}</span>}</td>
+                <td class="num stone">{r.km} km</td>
+                <td class="num stone">{t.dur(r.min)}</td>
+                <td class="r num">{t.money(r.car)}</td>
+                <td class="r num">{t.money(r.van)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--mist">
+    <div class="wrap split">
+      <div class="prose">
+        <h2>{h.arrivingH2(city)}</h2>
+        <p>{a.blurb[lang]}</p>
+        <p>{h.arrivingP2}</p>
+        <p>{h.arrivingP3(city)}</p>
+      </div>
+      <div>
+        <h3 style="margin-bottom:16px">{h.includedH3}</h3>
+        <ul class="ticks">{t.included.map((i) => <li>{i}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <div class="head" style="margin:0"><h2>{h.faqH2(city)}</h2></div>
+      <Faq items={faq} />
+    </div>
+  </section>
+
+  <section class="band band--mist">
+    <div class="wrap">
+      <div class="head"><h2>{h.otherH2}</h2></div>
+      <div class="rows">
+        {others.map((o) => (
+          <a href={hubPath(lang, o)}>
+            <span class="code">{o.iata}</span>
+            <span class="name">{o.name[lang]}</span>
+            <span class="meta">{t.home.destinations(o.routes.length)}</span>
+            <span class="from num">{t.home.from(t.money(Math.min(...o.routes.map((r) => r.car))))}</span>
+          </a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

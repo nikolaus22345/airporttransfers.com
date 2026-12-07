@@ -1,0 +1,116 @@
+---
+import '@fontsource-variable/hanken-grotesk';
+import '../styles/global.css';
+import { site } from '../data/site';
+import { airports, routeById } from '../data/airports';
+import { ui, langs, type Lang } from '../i18n';
+import { homePath, hubPath, routePath, pagePath } from '../lib/paths';
+
+interface Props {
+  lang: Lang;
+  title: string;
+  description: string;
+  alts: Record<Lang, string>; // this page's path in every language
+  noindex?: boolean;
+  jsonld?: object[];
+}
+const { lang, title, description, alts, noindex = false, jsonld = [] } = Astro.props;
+const t = ui[lang];
+const canonical = site.url + alts[lang];
+const wa = `https://wa.me/${site.whatsapp}`;
+const home = homePath(lang);
+const footAirports = ['split', 'dubrovnik', 'zagreb', 'zadar', 'pula', 'ljubljana', 'venice', 'vienna', 'sarajevo', 'belgrade']
+  .map((id) => airports.find((a) => a.id === id)!).filter(Boolean);
+const footRoutes = ['split-airport-to-makarska-transfer', 'dubrovnik-airport-to-dubrovnik-old-town-transfer', 'zagreb-airport-to-plitvice-lakes-transfer', 'zadar-airport-to-novalja-transfer', 'pula-airport-to-rovinj-transfer', 'ljubljana-airport-to-bled-transfer', 'venice-airport-to-rovinj-transfer', 'vienna-airport-to-bratislava-transfer', 'sarajevo-airport-to-mostar-transfer', 'belgrade-airport-to-novi-sad-transfer']
+  .map(routeById).filter(Boolean);
+const logo = 'M3.5 21 9.5 3M20.5 21 14.5 3M12 20.5v-3.2M12 13.6v-2.8M12 7.4V5.2';
+---
+<!doctype html>
+<html lang={t.htmlLang}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    {noindex && <meta name="robots" content="noindex, follow" />}
+    {!noindex && langs.map((l) => <link rel="alternate" hreflang={ui[l].htmlLang} href={site.url + alts[l]} />)}
+    {!noindex && <link rel="alternate" hreflang="x-default" href={site.url + alts.en} />}
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={site.name} />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta name="theme-color" content="#0e1116" />
+    {jsonld.map((j) => <script type="application/ld+json" set:html={JSON.stringify(j)} />)}
+  </head>
+  <body>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href={home}>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d={logo} /></svg>
+          Airport Transfers
+        </a>
+        <nav class="site-nav" aria-label={t.nav.main}>
+          <a href={`${home}#airports`}>{t.nav.airports}</a>
+          <a href={`${home}#vehicles`}>{t.nav.vehicles}</a>
+          <a href={pagePath(lang, 'group')}>{t.nav.groups}</a>
+          <a href={pagePath(lang, 'faq')}>{t.nav.help}</a>
+        </nav>
+        <div class="tools">
+          <nav class="langs" aria-label={t.nav.language}>
+            {langs.map((l) => <a href={alts[l]} hreflang={ui[l].htmlLang} aria-current={l === lang ? 'true' : undefined}>{ui[l].label}</a>)}
+          </nav>
+          <a class="plain" href={wa} rel="nofollow">WhatsApp</a>
+          <a class="btn btn--light btn--sm" href={`${home}#book`}>{t.nav.book}</a>
+        </div>
+      </div>
+    </header>
+    <main>
+      <slot />
+    </main>
+    <footer class="site-foot">
+      <div class="wrap">
+        <div class="cols">
+          <div>
+            <a class="brand" href={home} style="color:#fff">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d={logo} /></svg>
+              Airport Transfers
+            </a>
+            <p class="about">{t.foot.about}</p>
+            <ul>
+              <li><a href={wa} rel="nofollow">WhatsApp {site.phoneDisplay}</a></li>
+              <li><a href={`mailto:${site.email}`}>{site.email}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>{t.foot.airports}</h3>
+            <ul>
+              {footAirports.map((a) => <li><a href={hubPath(lang, a)}>{a.name[lang]}</a></li>)}
+              <li><a href={`${home}#airports`}>{t.foot.allAirports}</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>{t.foot.routes}</h3>
+            <ul>{footRoutes.map((r) => <li><a href={routePath(lang, r)}>{t.routeName(r.airport.city[lang], r.dest[lang])}</a></li>)}</ul>
+          </div>
+          <div>
+            <h3>{t.foot.service}</h3>
+            <ul>
+              <li><a href={pagePath(lang, 'group')}>{t.foot.group}</a></li>
+              <li><a href={pagePath(lang, 'faq')}>{t.foot.help}</a></li>
+              <li><a href={pagePath(lang, 'contact')}>{t.foot.contact}</a></li>
+              <li><a href={pagePath(lang, 'terms')}>{t.foot.terms}</a></li>
+              <li><a href={pagePath(lang, 'privacy')}>{t.foot.privacy}</a></li>
+            </ul>
+          </div>
+        </div>
+        <p class="legal">
+          <span>© {new Date().getFullYear()} {site.domain}</span>
+          <span>{t.foot.legal}</span>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

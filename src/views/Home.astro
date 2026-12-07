@@ -1,0 +1,110 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroArt from '../components/HeroArt.astro';
+import BookingWidget from '../components/BookingWidget.astro';
+import Assurances from '../components/Assurances.astro';
+import Fleet from '../components/Fleet.astro';
+import Faq from '../components/Faq.astro';
+import { airports, routes, routeById, countryNames, countryOrder } from '../data/airports';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { homePath, hubPath, routePath, alts } from '../lib/paths';
+import { jsonFaq } from '../lib/seo';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const t = ui[lang], h = t.home;
+const examples = ['split-airport-to-split-transfer', 'split-airport-to-makarska-transfer', 'dubrovnik-airport-to-dubrovnik-old-town-transfer', 'dubrovnik-airport-to-kotor-transfer', 'zagreb-airport-to-zagreb-city-centre-transfer', 'zagreb-airport-to-plitvice-lakes-transfer', 'zadar-airport-to-novalja-transfer', 'pula-airport-to-rovinj-transfer', 'ljubljana-airport-to-bled-transfer', 'venice-airport-to-porec-transfer', 'vienna-airport-to-bratislava-transfer', 'sarajevo-airport-to-mostar-transfer', 'belgrade-airport-to-novi-sad-transfer', 'trieste-airport-to-porec-transfer']
+  .map(routeById).filter(Boolean);
+const org = {
+  '@context': 'https://schema.org', '@type': 'Organization', name: site.name, url: site.url,
+  email: site.email, areaServed: countryOrder.map((c) => countryNames[c][lang]),
+};
+---
+<Base lang={lang} title={h.title} description={h.desc(airports.length)} alts={alts(homePath)} jsonld={[org, jsonFaq(t.faq)]}>
+  <section class="hero">
+    <HeroArt />
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <h1>{h.h1}</h1>
+        <p class="lead">{h.lead(airports.length)}</p>
+      </div>
+      <BookingWidget lang={lang} />
+    </div>
+  </section>
+  <Assurances lang={lang} />
+
+  <section class="band" id="airports">
+    <div class="wrap">
+      <div class="head">
+        <h2>{h.airportsH2(airports.length, routes.length)}</h2>
+        <p>{h.airportsP}</p>
+      </div>
+      {countryOrder.map((c) => (
+        <div class="country">
+          <h3>{countryNames[c][lang]}</h3>
+          <div class="rows">
+            {airports.filter((a) => a.country === c).map((a) => (
+              <a href={hubPath(lang, a)}>
+                <span class="code">{a.iata}</span>
+                <span class="name">{a.name[lang]}</span>
+                <span class="meta">{h.destinations(a.routes.length)}</span>
+                <span class="from num">{h.from(t.money(Math.min(...a.routes.map((r) => r.car))))}</span>
+              </a>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  </section>
+
+  <section class="band band--mist" id="vehicles">
+    <div class="wrap">
+      <div class="head">
+        <h2>{h.vehiclesH2}</h2>
+        <p>{h.vehiclesP}</p>
+      </div>
+      <Fleet lang={lang} />
+    </div>
+  </section>
+
+  <section class="band band--ink">
+    <div class="wrap">
+      <div class="head"><h2>{h.stepsH2}</h2></div>
+      <ol class="steps">
+        {h.steps.map((s) => <li><h3>{s.t}</h3><p>{s.d}</p></li>)}
+      </ol>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap">
+      <div class="head">
+        <h2>{h.examplesH2}</h2>
+        <p>{h.examplesP}</p>
+      </div>
+      <div class="pairs">
+        {examples.map((r) => (
+          <a href={routePath(lang, r)}><span>{t.routeName(r.airport.city[lang], r.dest[lang])}</span><b class="num">{t.money(r.car)}</b></a>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <section class="band band--mist">
+    <div class="wrap split">
+      <div class="head" style="margin:0">
+        <h2>{h.faqH2}</h2>
+        <p>{h.faqP[0]}<a href={`https://wa.me/${site.whatsapp}`} rel="nofollow">{h.faqP[1]}</a>{h.faqP[2]}</p>
+      </div>
+      <Faq items={t.faq} />
+    </div>
+  </section>
+
+  <section class="band band--ink band--tight">
+    <div class="wrap cta">
+      <h2>{h.ctaH2}</h2>
+      <a class="btn btn--light" href="#book">{h.ctaBtn}</a>
+    </div>
+  </section>
+</Base>

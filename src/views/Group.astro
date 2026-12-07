@@ -1,0 +1,68 @@
+---
+import Base from '../layouts/Base.astro';
+import VehicleArt from '../components/VehicleArt.astro';
+import { site } from '../data/site';
+import { airports } from '../data/airports';
+import { ui, type Lang } from '../i18n';
+import { homePath, pagePath, alts } from '../lib/paths';
+
+interface Props { lang: Lang; }
+const { lang } = Astro.props;
+const g = ui[lang].group;
+---
+<Base lang={lang} title={g.title} description={g.desc} alts={alts((l) => pagePath(l, 'group'))}>
+  <div class="page-head">
+    <div class="wrap">
+      <h1>{g.h1}</h1>
+      <p>{g.sub}</p>
+    </div>
+  </div>
+  <section class="band band--tight">
+    <div class="wrap split">
+      <form id="gq" data-wa={site.whatsapp} data-email={site.email} data-m={JSON.stringify(g.m)}>
+        <h2 class="form-step">{g.formH2}</h2>
+        <div class="form">
+          <div><label class="lab" for="from">{g.from}</label>
+            <select id="from" name="from">{airports.map((a) => <option>{a.name[lang]}</option>)}<option>{g.elsewhere}</option></select></div>
+          <div><label class="lab" for="to">{g.to}</label><input id="to" name="to" required placeholder={g.toPh} /></div>
+          <div><label class="lab" for="date">{g.date}</label><input id="date" name="date" type="date" required /></div>
+          <div><label class="lab" for="pax">{g.pax}</label><input id="pax" name="pax" type="number" min="9" max="500" value="20" required /></div>
+          <div><label class="lab" for="name">{g.name}</label><input id="name" name="name" required /></div>
+          <div><label class="lab" for="contact">{g.contact}</label><input id="contact" name="contact" required /></div>
+          <div class="full"><label class="lab" for="notes">{g.notes}</label><textarea id="notes" name="notes" rows="3"></textarea></div>
+        </div>
+        <p style="margin-top:24px;display:flex;gap:10px;flex-wrap:wrap">
+          <button class="btn" type="submit" data-via="wa">{g.sendWa}</button>
+          <button class="btn btn--line" type="submit" data-via="email">{g.sendEmail}</button>
+        </p>
+      </form>
+      <div class="fleet" style="grid-template-columns:1fr;gap:32px">
+        <article>
+          <div class="fleet__art" style="aspect-ratio:16/7"><VehicleArt kind="coach" /></div>
+          <h3>{g.minibusH}</h3>
+          <p class="stone" style="margin-top:6px">{g.minibusP}</p>
+          <h3 style="margin-top:20px">{g.coachH}</h3>
+          <p class="stone" style="margin-top:6px">{g.coachP}</p>
+          <p class="stone" style="margin-top:20px">{g.small[0]}<a href={`${homePath(lang)}#book`}>{g.small[1]}</a>{g.small[2]}</p>
+        </article>
+      </div>
+    </div>
+  </section>
+  <script is:inline>
+    (function () {
+      var f = document.getElementById('gq'), m = JSON.parse(f.dataset.m), pre = new URLSearchParams(window.__search != null ? window.__search : location.search).get('route');
+      if (pre) f.elements.notes.value = m.route + ': ' + pre;
+      f.addEventListener('submit', function (e) {
+        e.preventDefault();
+        if (!f.reportValidity()) return;
+        var el = f.elements, t = [m.head, m.from + ': ' + el.from.value, m.to + ': ' + el.to.value, m.date + ': ' + el.date.value,
+          m.pax + ': ' + el.pax.value, m.name + ': ' + el.name.value, m.contact + ': ' + el.contact.value, el.notes.value ? m.notes + ': ' + el.notes.value : '']
+          .filter(Boolean).join('\n');
+        var via = (e.submitter && e.submitter.dataset.via) || 'wa';
+        window.open(via === 'email'
+          ? 'mailto:' + f.dataset.email + '?subject=' + encodeURIComponent(m.subject) + '&body=' + encodeURIComponent(t)
+          : 'https://wa.me/' + f.dataset.wa + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
+      });
+    })();
+  </script>
+</Base>

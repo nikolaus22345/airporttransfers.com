@@ -1,0 +1,100 @@
+---
+import { airports as all, countryNames, countryOrder } from '../data/airports';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { pagePath } from '../lib/paths';
+
+interface Props { lang: Lang; airport?: string; route?: string; }
+const { lang, airport, route } = Astro.props;
+const t = ui[lang], w = t.widget;
+const list = (airport ? all.filter((a) => a.id === airport) : all)
+  .slice().sort((a, b) => countryOrder.indexOf(a.country) - countryOrder.indexOf(b.country));
+// { airportId: { n: label, c: country, r: [[destination, routeId, car, van], ...] } }
+const data = Object.fromEntries(
+  list.map((a) => [a.id, { n: `${a.name[lang]} (${a.iata})`, c: countryNames[a.country][lang], r: a.routes.map((r) => [r.dest[lang], r.id, r.car, r.van]) }])
+);
+const cfg = {
+  airport: airport ?? '', route: route ?? '', lead: site.minLeadHours, cur: t.cur, locale: t.htmlLang,
+  book: pagePath(lang, 'book'), group: pagePath(lang, 'group'),
+  s: { choose: w.choose, prompt: w.prompt, car: w.car, van: w.van, per: w.per, both: w.both, onReq: w.onReq, groupNote: w.groupNote, go: w.go, goGroup: w.goGroup },
+};
+---
+<div class="bk-card" id="book">
+  <form id="bw" data-routes={JSON.stringify(data)} data-cfg={JSON.stringify(cfg)}>
+    <div class="seg" role="radiogroup" aria-label={w.tripType}>
+      <label><input type="radio" name="trip" value="one" checked />{w.oneWay}</label>
+      <label><input type="radio" name="trip" value="ret" />{w.ret}</label>
+    </div>
+    <div class="bk-fields">
+      <label class="field field--wide"><span>{w.from}</span><select name="from" required></select></label>
+      <label class="field field--wide"><span>{w.to}</span><select name="to" required></select></label>
+      <label class="field"><span>{w.date}</span><input name="date" type="date" required /></label>
+      <label class="field"><span>{w.time}</span><input name="time" type="time" value="12:00" required /></label>
+      <label class="field field--wide"><span>{w.pax}</span>
+        <select name="pax">
+          {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => <option value={n} selected={n === 2}>{w.paxN(n)}</option>)}
+          <option value="9">{w.nineOrMore}</option>
+        </select>
+      </label>
+    </div>
+    <div class="bk-price" aria-live="polite">
+      <div><small>{w.fixed}</small><strong class="num" id="bw-amount">–</strong></div>
+      <p id="bw-veh">{w.prompt}</p>
+    </div>
+    <button class="btn btn--block" type="submit" id="bw-go">{w.go}</button>
+    <p class="bk-note">{w.cancel}</p>
+  </form>
+</div>
+<script is:inline>
+  (function () {
+    var f = document.getElementById('bw');
+    if (!f) return;
+    var data = JSON.parse(f.dataset.routes), cfg = JSON.parse(f.dataset.cfg), s = cfg.s, el = f.elements;
+    var goTo = window.__go || function (u) { location.href = u; };
+    var amount = document.getElementById('bw-amount'), veh = document.getElementById('bw-veh'), go = document.getElementById('bw-go');
+    function money(n) {
+      var v = (Math.round(n * 100) / 100).toFixed(2).replace(/\.00$/, '');
+      return cfg.cur === 'post' ? v.replace('.', ',') + ' €' : '€' + v;
+    }
+    // Airports grouped by country
+    var groups = {};
+    Object.keys(data).forEach(function (k) {
+      var c = data[k].c;
+      if (!groups[c]) { groups[c] = document.createElement('optgroup'); groups[c].label = c; el.from.appendChild(groups[c]); }
+      groups[c].appendChild(new Option(data[k].n, k));
+    });
+    if (cfg.airport) el.from.value = cfg.airport;
+    var preset = cfg.route;
+    function fillTo() {
+      el.to.length = 0;
+      el.to.add(new Option(s.choose, ''));
+      data[el.from.value].r.slice().sort(function (a, b) { return a[0].localeCompare(b[0], cfg.locale); })
+        .forEach(function (r) { el.to.add(new Option(r[0], r[1])); });
+      if (preset) { el.to.value = preset; preset = ''; }
+      quote();
+    }
+    function current() { return data[el.from.value].r.filter(function (r) { return r[1] === el.to.value; })[0]; }
+    function quote() {
+      var r = current(), n = +el.pax.value, ret = el.trip.value === 'ret';
+      go.textContent = n >= 9 ? s.goGroup : s.go;
+      if (n >= 9) { amount.textContent = s.onReq; veh.textContent = s.groupNote; return; }
+      if (!r) { amount.textContent = '–'; veh.textContent = s.prompt; return; }
+      var van = n > 3, p = van ? r[3] : r[2];
+      amount.textContent = money(ret ? p * 1.9 : p);
+      veh.textContent = (van ? s.van : s.car) + (ret ? s.both : s.per);
+    }
+    el.date.min = new Date(Date.now() + cfg.lead * 3600e3).toISOString().slice(0, 10);
+    el.date.value = new Date(Date.now() + (cfg.lead + 12) * 3600e3).toISOString().slice(0, 10);
+    el.from.addEventListener('change', fillTo);
+    f.addEventListener('change', quote);
+    f.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (+el.pax.value >= 9) { goTo(cfg.group); return; }
+      if (!el.to.value) { el.to.focus(); return; }
+      var p = new URLSearchParams({ r: el.to.value, pax: el.pax.value, date: el.date.value, time: el.time.value });
+      if (el.trip.value === 'ret') p.set('ret', '1');
+      goTo(cfg.book + '?' + p.toString());
+    });
+    fillTo();
+  })();
+</script>

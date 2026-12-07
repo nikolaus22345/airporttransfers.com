@@ -1,0 +1,106 @@
+---
+import Base from '../layouts/Base.astro';
+import HeroArt from '../components/HeroArt.astro';
+import BookingWidget from '../components/BookingWidget.astro';
+import Assurances from '../components/Assurances.astro';
+import Fleet from '../components/Fleet.astro';
+import Faq from '../components/Faq.astro';
+import { countryNames, type Route } from '../data/airports';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { homePath, hubPath, routePath, alts } from '../lib/paths';
+import { routeFaq, routeIntro, jsonFaq, jsonCrumbs } from '../lib/seo';
+
+interface Props { lang: Lang; route: Route; }
+const { lang, route: r } = Astro.props;
+const t = ui[lang], x = t.route;
+const a = r.airport, city = a.city[lang], dest = r.dest[lang];
+const path = routePath(lang, r);
+const faq = routeFaq(lang, r);
+const intro = routeIntro(lang, r);
+const related = a.routes
+  .filter((o) => o.id !== r.id)
+  .sort((p, q) => Math.abs(p.km - r.km) - Math.abs(q.km - r.km))
+  .slice(0, 10);
+const service = {
+  '@context': 'https://schema.org', '@type': 'Service',
+  name: x.service(city, dest), serviceType: x.serviceType,
+  provider: { '@type': 'Organization', name: site.name, url: site.url },
+  areaServed: [...new Set([countryNames[a.country][lang], countryNames[r.country][lang]])],
+  offers: [
+    { '@type': 'Offer', name: x.offerCar, price: r.car, priceCurrency: 'EUR', url: site.url + path },
+    { '@type': 'Offer', name: x.offerVan, price: r.van, priceCurrency: 'EUR', url: site.url + path },
+  ],
+};
+---
+<Base
+  lang={lang}
+  title={x.title(city, dest, r.car)}
+  description={x.desc(city, dest, r.km, t.dur(r.min), t.money(r.car), t.money(r.van))}
+  alts={alts((l) => routePath(l, r))}
+  jsonld={[service, jsonFaq(faq), jsonCrumbs([[t.hub.home, homePath(lang)], [t.hub.h1(city), hubPath(lang, a)], [dest, path]])]}
+>
+  <section class="hero">
+    <HeroArt />
+    <div class="wrap hero__in">
+      <div class="hero__copy">
+        <p class="crumbs"><a href={homePath(lang)}>{t.hub.home}</a> / <a href={hubPath(lang, a)}>{a.name[lang]}</a> / {dest}</p>
+        <h1>{x.h1(city, dest)}</h1>
+        <p class="lead">{x.lead(city, dest)}</p>
+        <ul class="hero__price">
+          <li><b class="num">{t.money(r.car)}</b><span>{x.carLabel}</span></li>
+          <li><b class="num">{t.money(r.van)}</b><span>{x.vanLabel}</span></li>
+          <li><b class="num">{r.km} km</b><span>{x.about(t.dur(r.min))}</span></li>
+        </ul>
+      </div>
+      <BookingWidget lang={lang} airport={a.id} route={r.id} />
+    </div>
+  </section>
+  <Assurances lang={lang} />
+
+  <section class="band" id="prices">
+    <div class="wrap">
+      <div class="head">
+        <h2>{x.vehiclesH2}</h2>
+        <p>{x.vehiclesP(city, dest)}</p>
+      </div>
+      <Fleet lang={lang} route={r} />
+      {r.note && <p class="note">{r.note[lang]}</p>}
+    </div>
+  </section>
+
+  <section class="band band--mist">
+    <div class="wrap split">
+      <div class="prose">
+        <h2>{x.gettingH2(city, dest)}</h2>
+        {intro.map((p) => <p>{p}</p>)}
+        <p>{x.returnP(city, dest)}</p>
+      </div>
+      <div>
+        <h3 style="margin-bottom:16px">{x.includedH3}</h3>
+        <ul class="ticks">{t.included.map((i) => <li>{i}</li>)}</ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="band">
+    <div class="wrap split">
+      <div class="head" style="margin:0"><h2>{x.faqH2(city, dest)}</h2></div>
+      <Faq items={faq} />
+    </div>
+  </section>
+
+  <section class="band band--mist">
+    <div class="wrap">
+      <div class="head">
+        <h2>{x.moreH2(city)}</h2>
+        <p>{x.moreP} <a href={hubPath(lang, a)}>{x.moreLink(a.routes.length)}</a>.</p>
+      </div>
+      <div class="pairs">
+        {related.map((o) => (
+          <a href={routePath(lang, o)}><span>{t.routeName(city, o.dest[lang])}</span><b class="num">{t.money(o.car)}</b></a>
+        ))}
+      </div>
+    </div>
+  </section>
+</Base>

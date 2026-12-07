@@ -1,0 +1,63 @@
+---
+import VehicleArt from './VehicleArt.astro';
+import type { Route } from '../data/airports';
+import { ui, type Lang } from '../i18n';
+import { pagePath } from '../lib/paths';
+
+// With a route: shows that route's prices and booking links. Without: a general overview.
+interface Props { lang: Lang; route?: Route; }
+const { lang, route: r } = Astro.props;
+const t = ui[lang], f = t.fleet;
+const book = pagePath(lang, 'book');
+const groupHref = pagePath(lang, 'group') + (r ? `?route=${encodeURIComponent(t.routeName(r.airport.city[lang], r.dest[lang]))}` : '');
+---
+<div class="fleet">
+  <article>
+    <div class="fleet__art"><VehicleArt kind="car" /></div>
+    <h3>{f.car}</h3>
+    <dl>
+      <dt>{f.pax}</dt><dd>{f.carPax}</dd>
+      <dt>{f.luggage}</dt><dd>{f.carLug}</dd>
+      <dt>{f.vehicle}</dt><dd>{f.carVeh}</dd>
+    </dl>
+    {r ? (
+      <>
+        <p class="amount num">{t.money(r.car)}</p>
+        <p class="per">{f.perVehicle}</p>
+        <a class="btn" href={`${book}?r=${r.id}&pax=2`}>{f.bookCar}</a>
+      </>
+    ) : <p class="per">{f.fixedEvery}</p>}
+  </article>
+  <article>
+    <div class="fleet__art"><VehicleArt kind="van" /></div>
+    <h3>{f.van}</h3>
+    <dl>
+      <dt>{f.pax}</dt><dd>{f.vanPax}</dd>
+      <dt>{f.luggage}</dt><dd>{f.vanLug}</dd>
+      <dt>{f.vehicle}</dt><dd>{f.vanVeh}</dd>
+    </dl>
+    {r ? (
+      <>
+        <p class="amount num">{t.money(r.van)}</p>
+        <p class="per">{f.perVehicle}</p>
+        <a class="btn" href={`${book}?r=${r.id}&pax=6`}>{f.bookVan}</a>
+      </>
+    ) : <p class="per">{f.fixedEvery}</p>}
+  </article>
+  <article>
+    <div class="fleet__art"><VehicleArt kind="coach" /></div>
+    <h3>{f.coach}</h3>
+    <dl>
+      <dt>{f.pax}</dt><dd>{f.coachPax}</dd>
+      <dt>{f.luggage}</dt><dd>{f.coachLug}</dd>
+      <dt>{f.vehicle}</dt><dd>{f.coachVeh}</dd>
+    </dl>
+    {r ? (
+      <>
+        <p class="amount">{f.onReq}</p>
+        <p class="per">{f.quoteHour}</p>
+        <a class="btn btn--line" href={groupHref}>{f.requestQuote}</a>
+      </>
+    ) : <p class="per"><a href={groupHref}>{f.requestQuote}</a>{f.tail}</p>}
+  </article>
+</div>

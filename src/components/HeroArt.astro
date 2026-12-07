@@ -1,0 +1,48 @@
+---
+// Long-exposure light trails on a night road: headlights (warm) in the near lane,
+// tail lights (red) in the far lane, converging towards the right edge.
+const warm = [
+  'M -60 742 C 380 708, 980 566, 1500 452',
+  'M -60 700 C 400 668, 990 548, 1500 448',
+  'M -60 664 C 420 636, 1000 530, 1500 445',
+];
+const red = [
+  'M -60 612 C 430 590, 1010 508, 1500 440',
+  'M -60 584 C 440 566, 1020 496, 1500 437',
+  'M -60 562 C 450 548, 1030 486, 1500 435',
+];
+---
+<svg class="hero__art" viewBox="0 0 1440 760" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="g-warm" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
+      <stop offset="0" stop-color="#f6e7c8" stop-opacity=".95" />
+      <stop offset=".55" stop-color="#f6e7c8" stop-opacity=".55" />
+      <stop offset="1" stop-color="#f6e7c8" stop-opacity=".08" />
+    </linearGradient>
+    <linearGradient id="g-red" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="1440" y2="0">
+      <stop offset="0" stop-color="#d2402f" stop-opacity=".9" />
+      <stop offset=".6" stop-color="#d2402f" stop-opacity=".5" />
+      <stop offset="1" stop-color="#d2402f" stop-opacity=".06" />
+    </linearGradient>
+    <radialGradient id="g-glow" cx="50%" cy="50%" r="50%">
+      <stop offset="0" stop-color="#f6e7c8" stop-opacity=".2" />
+      <stop offset="1" stop-color="#f6e7c8" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="g-floor" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#161a21" stop-opacity="0" />
+      <stop offset="1" stop-color="#1b2029" />
+    </linearGradient>
+    <filter id="f-soft" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="9" /></filter>
+    <filter id="f-fine" x="-5%" y="-40%" width="110%" height="180%"><feGaussianBlur stdDeviation="0.7" /></filter>
+  </defs>
+  <rect x="0" y="430" width="1440" height="330" fill="url(#g-floor)" />
+  <ellipse cx="1380" cy="440" rx="520" ry="90" fill="url(#g-glow)" />
+  <g filter="url(#f-soft)" opacity=".55" transform="translate(0 30)">
+    {warm.map((d, i) => <path class="trail" pathLength="1" d={d} stroke="url(#g-warm)" stroke-width={14 - i * 3} style={`animation-delay:${i * 0.12}s`} />)}
+    {red.map((d, i) => <path class="trail" pathLength="1" d={d} stroke="url(#g-red)" stroke-width={10 - i * 2} style={`animation-delay:${0.3 + i * 0.12}s`} />)}
+  </g>
+  <g filter="url(#f-fine)" transform="translate(0 30)">
+    {warm.map((d, i) => <path class="trail" pathLength="1" d={d} stroke="url(#g-warm)" stroke-width={3.2 - i * 0.8} style={`animation-delay:${i * 0.12}s`} />)}
+    {red.map((d, i) => <path class="trail" pathLength="1" d={d} stroke="url(#g-red)" stroke-width={2.4 - i * 0.5} style={`animation-delay:${0.3 + i * 0.12}s`} />)}
+  </g>
+</svg>

@@ -1,0 +1,45 @@
+---
+// Help, contact, terms and privacy: one template, four pages.
+import Base from '../layouts/Base.astro';
+import Faq from '../components/Faq.astro';
+import { site } from '../data/site';
+import { ui, type Lang } from '../i18n';
+import { homePath, pagePath, alts } from '../lib/paths';
+import { jsonFaq } from '../lib/seo';
+
+interface Props { lang: Lang; kind: 'faq' | 'contact' | 'terms' | 'privacy'; }
+const { lang, kind } = Astro.props;
+const t = ui[lang];
+const p = kind === 'faq' ? t.help : t[kind];
+const legal = kind === 'terms' || kind === 'privacy' ? t[kind] : null;
+---
+<Base lang={lang} title={p.title} description={p.desc} alts={alts((l) => pagePath(l, kind))} jsonld={kind === 'faq' ? [jsonFaq(t.faq)] : []}>
+  <div class="page-head">
+    <div class="wrap">
+      <h1>{p.h1}</h1>
+      <p>{p.sub}</p>
+    </div>
+  </div>
+  <section class="band band--tight">
+    {kind === 'faq' && (
+      <div class="wrap" style="max-width:860px">
+        <Faq items={t.faq} />
+        <p style="margin-top:36px"><a class="btn" href={`${homePath(lang)}#book`}>{t.help.btn}</a></p>
+      </div>
+    )}
+    {kind === 'contact' && (
+      <div class="wrap" style="max-width:860px">
+        <div class="contact-cards">
+          <a href={`https://wa.me/${site.whatsapp}`} rel="nofollow"><h3>WhatsApp</h3><span class="stone">{site.phoneDisplay}</span></a>
+          <a href={`mailto:${site.email}`}><h3>{t.contact.email}</h3><span class="stone">{site.email}</span></a>
+        </div>
+      </div>
+    )}
+    {legal && (
+      <div class="wrap legal-text">
+        <p class="note" style="margin:0 0 28px">{legal.draft}</p>
+        {legal.sections.map((s) => (<><h2>{s.h}</h2><p>{s.p}</p></>))}
+      </div>
+    )}
+  </section>
+</Base>

@@ -1,0 +1,36 @@
+---
+// Side-profile line drawings. Replace with real photographs of the partner fleet when available.
+interface Props { kind: 'car' | 'van' | 'coach'; }
+const { kind } = Astro.props;
+---
+{kind === 'car' && (
+  <svg viewBox="0 0 340 112" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M22 84 V72 c0-9 6-13 20-16 l52-9 c20-17 38-24 62-24 h50 c22 0 38 8 56 24 l36 8 c14 3 20 8 20 18 v7 h-30 a25 25 0 0 0-50 0 H114 a25 25 0 0 0-50 0 Z" />
+    <path d="M108 48 c16-13 30-18 48-18 h20 v18 Z M186 30 h20 c16 0 30 6 44 18 h-64 Z" />
+    <path d="M181 50 v32 M128 58 h12 M204 58 h12" />
+    <circle cx="89" cy="84" r="18" /><circle cx="89" cy="84" r="7" />
+    <circle cx="263" cy="84" r="18" /><circle cx="263" cy="84" r="7" />
+    <path d="M6 102 h328" opacity=".35" />
+  </svg>
+)}
+{kind === 'van' && (
+  <svg viewBox="0 0 340 124" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M18 96 V66 c0-9 5-14 16-18 l46-22 c8-4 14-6 24-6 h192 c12 0 18 6 19 18 l3 58 h-26 a25 25 0 0 0-50 0 H112 a25 25 0 0 0-50 0 Z" />
+    <path d="M66 50 l30-18 c4-2 7-3 12-3 h36 v21 Z M154 29 h64 v21 h-64 Z M228 29 h66 c6 0 9 3 9 9 v12 h-75 Z" />
+    <path d="M149 52 v40 M223 52 v40 M118 62 h12 M190 62 h12" />
+    <circle cx="87" cy="96" r="18" /><circle cx="87" cy="96" r="7" />
+    <circle cx="267" cy="96" r="18" /><circle cx="267" cy="96" r="7" />
+    <path d="M6 114 h328" opacity=".35" />
+  </svg>
+)}
+{kind === 'coach' && (
+  <svg viewBox="0 0 340 124" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 96 V30 c0-9 5-14 14-14 h280 c12 0 18 6 20 18 l4 62 h-38 a22 22 0 0 0-44 0 H112 a22 22 0 0 0-44 0 Z" />
+    <path d="M24 30 h272 c8 0 12 4 13 12 l1 16 H24 Z" />
+    <path d="M62 30 v28 M100 30 v28 M138 30 v28 M176 30 v28 M214 30 v28 M252 30 v28 M286 30 v28" />
+    <path d="M286 64 v32 M24 70 h250" opacity=".6" />
+    <circle cx="90" cy="96" r="16" /><circle cx="90" cy="96" r="6" />
+    <circle cx="270" cy="96" r="16" /><circle cx="270" cy="96" r="6" />
+    <path d="M6 112 h328" opacity=".35" />
+  </svg>
+)}
